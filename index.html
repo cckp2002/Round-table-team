@@ -1,0 +1,2129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>원탁토론 팀 자동 배정기</title>
+  <style>
+    :root {
+      --bg-1: #eef7ff;
+      --bg-2: #fff7ed;
+      --ink: #172033;
+      --muted: #667085;
+      --line: #d7deea;
+      --white: #ffffff;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --success: #15803d;
+      --warning: #b45309;
+      --danger: #b42318;
+      --purple: #7c3aed;
+      --pink: #db2777;
+      --orange: #ea580c;
+      --cyan: #0891b2;
+      --green: #16a34a;
+      --shadow: 0 18px 55px rgba(15, 23, 42, 0.12);
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.16), transparent 34rem),
+        radial-gradient(circle at top right, rgba(219, 39, 119, 0.13), transparent 34rem),
+        linear-gradient(135deg, var(--bg-1), var(--bg-2));
+    }
+
+    .page {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 36px 0 64px;
+    }
+
+    .hero {
+      display: grid;
+      gap: 18px;
+      grid-template-columns: 1.4fr 0.6fr;
+      align-items: stretch;
+      margin-bottom: 22px;
+    }
+
+    .hero-card,
+    .rule-card,
+    .panel,
+    .round-card,
+    .result-panel {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(215, 222, 234, 0.92);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      border-radius: var(--radius-lg);
+    }
+
+    .hero-card {
+      padding: 30px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      width: 190px;
+      height: 190px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.16), rgba(219, 39, 119, 0.13));
+      right: -62px;
+      top: -74px;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(2rem, 4vw, 3.25rem);
+      line-height: 1.08;
+      letter-spacing: -0.05em;
+    }
+
+    .subtitle {
+      margin: 0;
+      max-width: 760px;
+      color: var(--muted);
+      font-size: 1.04rem;
+      line-height: 1.65;
+    }
+
+    .rule-card {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .rule-card h2 {
+      margin: 0;
+      font-size: 1.08rem;
+    }
+
+    .rule-list {
+      margin: 0;
+      padding-left: 20px;
+      color: #445066;
+      line-height: 1.55;
+      font-size: 0.94rem;
+    }
+
+    .panel {
+      padding: 24px;
+      margin-bottom: 22px;
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .panel-title h2 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: -0.03em;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-weight: 800;
+      font-size: 0.84rem;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      white-space: nowrap;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 180px 180px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    label {
+      font-weight: 800;
+      font-size: 0.92rem;
+      color: #26364f;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      border: 2px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: #fff;
+      color: var(--ink);
+      padding: 12px 13px;
+      font: inherit;
+      outline: none;
+      transition: 0.16s ease;
+    }
+
+    textarea {
+      min-height: 118px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: #60a5fa;
+      box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.18);
+    }
+
+    .help {
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.45;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 17px;
+      font: inherit;
+      font-weight: 900;
+      cursor: pointer;
+      transition: 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+    }
+
+    button.primary {
+      color: #fff;
+      background: linear-gradient(135deg, var(--primary), var(--purple));
+      box-shadow: 0 12px 26px rgba(37, 99, 235, 0.22);
+    }
+
+    button.primary:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.02);
+    }
+
+    button.secondary {
+      color: #1d4ed8;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+    }
+
+    button.secondary:hover {
+      background: #dbeafe;
+    }
+
+    button.ghost {
+      color: #475467;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+    }
+
+    button.ghost:hover {
+      background: #f1f5f9;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.52;
+      transform: none !important;
+      filter: none !important;
+    }
+
+    .message {
+      margin: 14px 0 0;
+      padding: 13px 14px;
+      border-radius: 16px;
+      line-height: 1.55;
+      font-size: 0.94rem;
+      border: 1px solid;
+    }
+
+    .message.success {
+      background: #ecfdf3;
+      color: #166534;
+      border-color: #bbf7d0;
+    }
+
+    .message.warning {
+      background: #fffbeb;
+      color: #92400e;
+      border-color: #fde68a;
+    }
+
+    .message.error {
+      background: #fef3f2;
+      color: #991b1b;
+      border-color: #fecaca;
+    }
+
+    .message.info {
+      background: #eff6ff;
+      color: #1e40af;
+      border-color: #bfdbfe;
+    }
+
+    .rounds-wrap {
+      display: grid;
+      gap: 18px;
+    }
+
+    .round-card {
+      padding: 22px;
+      border-left: 10px solid var(--primary);
+    }
+
+    .round-card.round-2 {
+      border-left-color: var(--pink);
+    }
+
+    .round-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .round-header h3 {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: -0.03em;
+    }
+
+    .round-hint {
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+
+    .role-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .role-box {
+      border-radius: 18px;
+      padding: 14px;
+      border: 2px solid;
+    }
+
+    .role-box.moderator {
+      background: #eff6ff;
+      border-color: #93c5fd;
+    }
+
+    .role-box.timekeeper {
+      background: #fff7ed;
+      border-color: #fdba74;
+    }
+
+    .preassign-title {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 18px 0 12px;
+    }
+
+    .preassign-title h4 {
+      margin: 0;
+      font-size: 1.03rem;
+    }
+
+    .teams-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .team-card {
+      border-radius: 18px;
+      padding: 14px;
+      background: #fff;
+      border: 2px solid #c7d2fe;
+    }
+
+    .team-card:nth-child(2) {
+      border-color: #f9a8d4;
+    }
+
+    .team-card:nth-child(3) {
+      border-color: #67e8f9;
+    }
+
+    .team-card:nth-child(4) {
+      border-color: #86efac;
+    }
+
+    .team-card h5 {
+      margin: 0 0 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.95rem;
+    }
+
+    .team-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: var(--purple);
+    }
+
+    .team-card:nth-child(2) .team-dot {
+      background: var(--pink);
+    }
+
+    .team-card:nth-child(3) .team-dot {
+      background: var(--cyan);
+    }
+
+    .team-card:nth-child(4) .team-dot {
+      background: var(--green);
+    }
+
+    .mini-fields {
+      display: grid;
+      gap: 8px;
+    }
+
+    .result-panel {
+      padding: 24px;
+      margin-top: 22px;
+    }
+
+    .result-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .result-top h2 {
+      margin: 0 0 8px;
+      font-size: 1.55rem;
+      letter-spacing: -0.04em;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .summary-card {
+      padding: 14px;
+      border-radius: 18px;
+      border: 1px solid #dbe5f2;
+      background: #f8fafc;
+    }
+
+    .summary-card strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 0.88rem;
+      color: #344054;
+    }
+
+    .summary-card span {
+      font-weight: 900;
+      font-size: 1.15rem;
+    }
+
+    .result-rounds {
+      display: grid;
+      gap: 18px;
+    }
+
+    .result-round {
+      border-radius: 22px;
+      border: 2px solid #bfdbfe;
+      background: linear-gradient(180deg, #ffffff, #f8fbff);
+      padding: 18px;
+    }
+
+    .result-round.round-2-result {
+      border-color: #f9a8d4;
+      background: linear-gradient(180deg, #ffffff, #fff8fb);
+    }
+
+    .result-round h3 {
+      margin: 0 0 14px;
+      font-size: 1.25rem;
+    }
+
+    .role-result {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .role-chip {
+      padding: 12px;
+      border-radius: 16px;
+      font-weight: 900;
+      border: 1px solid;
+    }
+
+    .role-chip.mod {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-color: #bfdbfe;
+    }
+
+    .role-chip.time {
+      background: #fff7ed;
+      color: #c2410c;
+      border-color: #fed7aa;
+    }
+
+    .result-team-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .result-team {
+      border-radius: 18px;
+      padding: 14px;
+      background: #fff;
+      border: 2px solid #c7d2fe;
+    }
+
+    .result-team:nth-child(2) {
+      border-color: #f9a8d4;
+    }
+
+    .result-team:nth-child(3) {
+      border-color: #67e8f9;
+    }
+
+    .result-team:nth-child(4) {
+      border-color: #86efac;
+    }
+
+    .result-team-title {
+      font-weight: 900;
+      margin-bottom: 10px;
+    }
+
+    .person-pair {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .person {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 8px 10px;
+      background: #f1f5f9;
+      color: #243244;
+      font-weight: 800;
+      border: 1px solid #e2e8f0;
+    }
+
+    .audience-box {
+      border: 1px dashed #cbd5e1;
+      background: #f8fafc;
+      border-radius: 18px;
+      padding: 13px;
+      color: #475467;
+      line-height: 1.55;
+    }
+
+    .audience-box strong {
+      color: #26364f;
+    }
+
+    .note-box {
+      margin-top: 14px;
+      border-radius: 18px;
+      padding: 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      color: #475467;
+      line-height: 1.55;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+
+    .layout-panel {
+      padding: 24px;
+      margin-top: 22px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(215, 222, 234, 0.92);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      border-radius: var(--radius-lg);
+    }
+
+    .layout-grid {
+      display: grid;
+      gap: 20px;
+    }
+
+    .layout-card {
+      border-radius: 24px;
+      border: 2px solid #dbe5f2;
+      background: linear-gradient(180deg, #ffffff, #f8fbff);
+      padding: 20px;
+      overflow: hidden;
+    }
+
+    .layout-card.round-2-layout {
+      border-color: #fbcfe8;
+      background: linear-gradient(180deg, #ffffff, #fff8fb);
+    }
+
+    .layout-title-row {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .layout-title-row h3 {
+      margin: 0;
+      font-size: 1.28rem;
+      letter-spacing: -0.03em;
+    }
+
+    .layout-caption {
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+
+    .layout-stage {
+      display: grid;
+      grid-template-columns: minmax(180px, 220px) minmax(360px, 1fr) minmax(180px, 220px);
+      gap: 18px;
+      align-items: center;
+    }
+
+    .audience-side {
+      display: grid;
+      gap: 12px;
+      align-content: center;
+    }
+
+    .audience-side.left {
+      justify-items: end;
+    }
+
+    .audience-side.right {
+      justify-items: start;
+    }
+
+    .audience-card {
+      width: min(100%, 210px);
+      border-radius: 18px;
+      background: #ffffff;
+      border: 2px solid #d1d5db;
+      padding: 12px;
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.06);
+    }
+
+    .audience-card strong {
+      display: block;
+      margin-bottom: 8px;
+      color: #344054;
+      font-size: 0.88rem;
+    }
+
+    .audience-card.empty {
+      background: #f8fafc;
+      border-style: dashed;
+      color: #64748b;
+      text-align: center;
+    }
+
+    .audience-card .person-pair {
+      gap: 6px;
+    }
+
+    .audience-card .person {
+      width: 100%;
+      justify-content: center;
+      padding: 8px 10px;
+      font-size: 0.92rem;
+    }
+
+    .table-zone {
+      display: grid;
+      justify-items: center;
+      gap: 12px;
+    }
+
+    .role-seat-row {
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .role-seat {
+      min-width: 150px;
+      text-align: center;
+      border-radius: 18px;
+      padding: 12px 14px;
+      border: 2px solid;
+      font-weight: 800;
+      line-height: 1.45;
+      background: #fff;
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.06);
+    }
+
+    .role-seat strong {
+      display: block;
+      font-size: 1rem;
+      margin-top: 4px;
+    }
+
+    .role-seat.moderator-seat {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+    }
+
+    .role-seat.timekeeper-seat {
+      background: #fff7ed;
+      border-color: #fdba74;
+      color: #c2410c;
+    }
+
+    .roundtable-wrap {
+      position: relative;
+      width: min(100%, 520px);
+      aspect-ratio: 1 / 1;
+      margin: 6px auto 0;
+    }
+
+    .roundtable-center {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 42%;
+      aspect-ratio: 1 / 1;
+      border-radius: 999px;
+      background: radial-gradient(circle at top, #f4efe8, #ddd3c6);
+      border: 8px solid #d6ccbf;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 18px;
+      color: #5b4637;
+      font-weight: 900;
+      line-height: 1.3;
+      font-size: clamp(1.15rem, 1.9vw, 1.6rem);
+      box-shadow: inset 0 3px 10px rgba(255,255,255,0.55), 0 18px 42px rgba(91, 70, 55, 0.12);
+    }
+
+    .team-seat-group {
+      position: absolute;
+      display: grid;
+      gap: 8px;
+      justify-items: center;
+      width: 130px;
+    }
+
+    .team-seat-group .team-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      font-weight: 900;
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.16);
+    }
+
+    .team-seat-group .seat-pair {
+      display: grid;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .team-seat {
+      width: 100%;
+      border-radius: 16px;
+      padding: 11px 12px;
+      text-align: center;
+      font-weight: 900;
+      border: 2px solid rgba(15, 23, 42, 0.08);
+      background: #fff;
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08);
+      line-height: 1.35;
+    }
+
+    .team-theme-1 .team-badge,
+    .team-theme-1 .team-seat {
+      background: #eef2ff;
+      color: #3730a3;
+      border-color: #c7d2fe;
+    }
+
+    .team-theme-1 .team-badge {
+      background: #6366f1;
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .team-theme-2 .team-badge,
+    .team-theme-2 .team-seat {
+      background: #fdf2f8;
+      color: #9d174d;
+      border-color: #f9a8d4;
+    }
+
+    .team-theme-2 .team-badge {
+      background: #ec4899;
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .team-theme-3 .team-badge,
+    .team-theme-3 .team-seat {
+      background: #ecfeff;
+      color: #155e75;
+      border-color: #67e8f9;
+    }
+
+    .team-theme-3 .team-badge {
+      background: #06b6d4;
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .team-theme-4 .team-badge,
+    .team-theme-4 .team-seat {
+      background: #f0fdf4;
+      color: #166534;
+      border-color: #86efac;
+    }
+
+    .team-theme-4 .team-badge {
+      background: #22c55e;
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .team-pos-1 {
+      left: 10%;
+      top: 18%;
+      transform: rotate(-18deg);
+    }
+
+    .team-pos-2 {
+      right: 10%;
+      top: 18%;
+      transform: rotate(18deg);
+    }
+
+    .team-pos-3 {
+      right: 10%;
+      bottom: 18%;
+      transform: rotate(18deg);
+    }
+
+    .team-pos-4 {
+      left: 10%;
+      bottom: 18%;
+      transform: rotate(-18deg);
+    }
+
+    .team-pos-1 .team-badge,
+    .team-pos-2 .team-badge,
+    .team-pos-3 .team-badge,
+    .team-pos-4 .team-badge,
+    .team-pos-1 .team-seat,
+    .team-pos-2 .team-seat,
+    .team-pos-3 .team-seat,
+    .team-pos-4 .team-seat {
+      transform: rotate(0deg);
+    }
+
+    .layout-note {
+      margin-top: 14px;
+      border-radius: 18px;
+      padding: 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      color: #475467;
+      line-height: 1.55;
+    }
+
+
+    @media (max-width: 980px) {
+      .hero,
+      .form-grid,
+      .teams-grid,
+      .result-team-grid,
+      .summary-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .layout-stage {
+        grid-template-columns: 1fr;
+      }
+
+      .audience-side.left,
+      .audience-side.right {
+        justify-items: stretch;
+      }
+
+      .audience-side {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .roundtable-wrap {
+        width: min(100%, 460px);
+      }
+
+      .form-grid .field:last-child {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .page {
+        width: min(100% - 20px, 1180px);
+        padding-top: 20px;
+      }
+
+      .hero,
+      .form-grid,
+      .role-grid,
+      .teams-grid,
+      .result-team-grid,
+      .summary-grid,
+      .role-result,
+      .audience-side {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-card,
+      .rule-card,
+      .panel,
+      .round-card,
+      .result-panel,
+      .layout-panel,
+      .layout-card {
+        border-radius: 18px;
+      }
+
+      .result-top,
+      .panel-title,
+      .round-header,
+      .layout-title-row {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .roundtable-wrap {
+        width: min(100%, 340px);
+      }
+
+      .team-seat-group {
+        width: 102px;
+      }
+
+      .team-seat {
+        padding: 9px 8px;
+        font-size: 0.9rem;
+      }
+
+      .roundtable-center {
+        width: 48%;
+        font-size: 1rem;
+      }
+
+      button {
+        width: 100%;
+      }
+    }
+
+    @media print {
+      body {
+        background: #fff;
+      }
+
+      .hero,
+      .panel,
+      .button-row,
+      .result-top .button-row,
+      #messageArea {
+        display: none !important;
+      }
+
+      .page {
+        width: 100%;
+        padding: 0;
+      }
+
+      .result-panel,
+      .result-round,
+      .layout-panel,
+      .layout-card {
+        box-shadow: none;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="hero">
+      <div class="hero-card">
+        <h1>주도형 원탁토론 팀 자동 배정기</h1>
+        <p class="subtitle">
+          학생 명단을 쉼표로 입력하고 회차별 사회자·타임키퍼·우선 배정 토론자를 지정하면,
+          비어 있는 토론자 칸을 2인 1팀, 총 4팀으로 임의 자동 배정합니다.
+        </p>
+      </div>
+      <aside class="rule-card" aria-label="배정 규칙 요약">
+        <h2>배정 규칙</h2>
+        <ul class="rule-list">
+          <li>각 회차는 사회자 1명, 타임키퍼 1명, 토론자 4팀으로 구성됩니다.</li>
+          <li>입력한 토론자는 고정하고 빈 칸만 자동 배정합니다.</li>
+          <li>2회차 운영 시 1회차 진행 역할은 2회차 토론자로, 2회차 진행 역할은 1회차 토론자로 배정합니다.</li>
+          <li>인원이 부족하거나 우선 배정이 많으면 일부 토론자가 두 회차 모두 참여할 수 있습니다.</li>
+        </ul>
+      </aside>
+    </section>
+
+    <section class="panel" aria-label="기본 정보 입력">
+      <div class="panel-title">
+        <h2>1. 기본 정보 입력</h2>
+        <span class="badge" id="nameStats">명단 기준 0명</span>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="roundCount">토론 횟수</label>
+          <select id="roundCount">
+            <option value="1">1회</option>
+            <option value="2">2회</option>
+          </select>
+          <span class="help">1회 또는 2회를 선택하세요.</span>
+        </div>
+
+        <div class="field">
+          <label for="participantCount">토론참여자 수</label>
+          <input id="participantCount" type="number" min="1" max="40" placeholder="예: 16" />
+          <span class="help">명단 인원과 비교해 알려줍니다.</span>
+        </div>
+
+        <div class="field">
+          <label for="participantNames">토론참여자 명단</label>
+          <textarea id="participantNames" placeholder="예: 김가영, 박민수, 이서연, 최도윤, 정하린, 한지우, 오서준, 강민재, 윤서아, 임도현, 송유진, 장현우, 배수빈, 조예준, 문채원, 신태오"></textarea>
+          <span class="help">이름은 쉼표(,)로 구분합니다. 같은 이름이 두 번 들어가면 배정이 모호하므로 중복 이름은 사용할 수 없습니다.</span>
+        </div>
+      </div>
+
+      <div class="button-row">
+        <button class="primary" id="generateBtn" type="button">입력 칸 생성</button>
+        <button class="ghost" id="clearBtn" type="button">전체 초기화</button>
+      </div>
+      <div id="messageArea" aria-live="polite"></div>
+    </section>
+
+    <section class="panel" aria-label="회차별 우선 배정 입력">
+      <div class="panel-title">
+        <h2>2. 회차별 역할·우선 배정</h2>
+        <span class="badge">비워두면 자동</span>
+      </div>
+      <datalist id="studentList"></datalist>
+      <div id="roundsContainer" class="rounds-wrap">
+        <div class="message info">기본 정보를 입력한 뒤 <strong>입력 칸 생성</strong>을 클릭하세요.</div>
+      </div>
+      <div class="button-row">
+        <button class="primary" id="assignBtn" type="button" disabled>배정하기</button>
+        <button class="secondary" id="clearManualBtn" type="button" disabled>역할·우선 배정 칸 비우기</button>
+      </div>
+    </section>
+
+    <section id="results" aria-label="배정 결과"></section>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const TEAM_COUNT = 4;
+      const SLOTS_PER_ROUND = TEAM_COUNT * 2;
+
+      const state = {
+        names: [],
+        rounds: 0,
+        lastResult: null
+      };
+
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+
+      const roleLabel = {
+        moderator: "사회자",
+        timekeeper: "타임키퍼"
+      };
+
+      function escapeHtml(value) {
+        return String(value)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      function randomInt(max) {
+        return Math.floor(Math.random() * max);
+      }
+
+      function shuffle(array) {
+        const copy = array.slice();
+        for (let i = copy.length - 1; i > 0; i -= 1) {
+          const j = randomInt(i + 1);
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function parseNames(raw) {
+        const names = raw
+          .split(",")
+          .map(name => name.trim())
+          .filter(Boolean);
+
+        const seen = new Set();
+        const duplicates = [];
+        for (const name of names) {
+          if (seen.has(name) && !duplicates.includes(name)) {
+            duplicates.push(name);
+          }
+          seen.add(name);
+        }
+
+        return {
+          names,
+          duplicates
+        };
+      }
+
+      function findDuplicates(items) {
+        const seen = new Set();
+        const duplicates = [];
+        for (const item of items) {
+          if (!item) continue;
+          if (seen.has(item) && !duplicates.includes(item)) {
+            duplicates.push(item);
+          }
+          seen.add(item);
+        }
+        return duplicates;
+      }
+
+      function showMessage(type, html) {
+        $("#messageArea").innerHTML = `<div class="message ${type}">${html}</div>`;
+      }
+
+      function clearMessage() {
+        $("#messageArea").innerHTML = "";
+      }
+
+      function updateNameStats() {
+        const { names, duplicates } = parseNames($("#participantNames").value);
+        const stats = $("#nameStats");
+        if (duplicates.length) {
+          stats.textContent = `중복 이름 ${duplicates.length}개`;
+          stats.style.background = "#fef3f2";
+          stats.style.color = "#991b1b";
+          stats.style.borderColor = "#fecaca";
+        } else {
+          stats.textContent = `명단 기준 ${names.length}명`;
+          stats.style.background = "#eff6ff";
+          stats.style.color = "#1d4ed8";
+          stats.style.borderColor = "#bfdbfe";
+        }
+      }
+
+      function getSetup() {
+        const rounds = Number($("#roundCount").value);
+        const expectedCountRaw = $("#participantCount").value.trim();
+        const expectedCount = Number(expectedCountRaw);
+        const { names, duplicates } = parseNames($("#participantNames").value);
+
+        if (![1, 2].includes(rounds)) {
+          return { ok: false, message: "토론 횟수는 1회 또는 2회만 선택할 수 있습니다." };
+        }
+
+        if (!expectedCountRaw || !Number.isInteger(expectedCount) || expectedCount <= 0) {
+          return { ok: false, message: "토론참여자 수를 1 이상의 정수로 입력하세요." };
+        }
+
+        if (names.length === 0) {
+          return { ok: false, message: "토론참여자 명단을 쉼표로 구분해 입력하세요." };
+        }
+
+        if (duplicates.length) {
+          return { ok: false, message: `중복 이름이 있습니다: <strong>${escapeHtml(duplicates.join(", "))}</strong>. 같은 이름은 번호나 성을 붙여 구분하세요.` };
+        }
+
+        if (names.length < 10) {
+          return { ok: false, message: "사회자 1명, 타임키퍼 1명, 토론자 8명을 구성하려면 최소 10명이 필요합니다." };
+        }
+
+        const warnings = [];
+        if (expectedCount !== names.length) {
+          warnings.push(`입력한 참여자 수는 ${expectedCount}명이지만, 명단에서는 ${names.length}명이 확인되었습니다. 배정은 명단 기준으로 진행됩니다.`);
+        }
+
+        if (names.length < 15) {
+          warnings.push(`현재 ${names.length}명입니다. 15명 미만이어도 10명 이상이면 4팀 구성은 가능하지만 청중 수가 적을 수 있습니다.`);
+        }
+
+        if (names.length > 18) {
+          warnings.push(`현재 ${names.length}명입니다. 기본 조건은 15~18명이지만, 프로그램은 명단 기준으로 배정을 진행합니다.`);
+        }
+
+        return {
+          ok: true,
+          rounds,
+          expectedCount,
+          names,
+          warnings
+        };
+      }
+
+      function renderDatalist(names) {
+        $("#studentList").innerHTML = names
+          .map(name => `<option value="${escapeHtml(name)}"></option>`)
+          .join("");
+      }
+
+      function roundInputCard(roundIndex) {
+        const roundNo = roundIndex + 1;
+        let teams = "";
+
+        for (let team = 0; team < TEAM_COUNT; team += 1) {
+          const slotA = team * 2;
+          const slotB = slotA + 1;
+          teams += `
+            <div class="team-card">
+              <h5><span class="team-dot" aria-hidden="true"></span>${team + 1}팀 우선 배정</h5>
+              <div class="mini-fields">
+                <label class="sr-only" for="debater-${roundIndex}-${slotA}">${roundNo}회차 ${team + 1}팀 토론자 1</label>
+                <input id="debater-${roundIndex}-${slotA}" data-kind="debater" data-round="${roundIndex}" data-slot="${slotA}" list="studentList" placeholder="토론자 1" />
+                <label class="sr-only" for="debater-${roundIndex}-${slotB}">${roundNo}회차 ${team + 1}팀 토론자 2</label>
+                <input id="debater-${roundIndex}-${slotB}" data-kind="debater" data-round="${roundIndex}" data-slot="${slotB}" list="studentList" placeholder="토론자 2" />
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <article class="round-card round-${roundNo}">
+            <div class="round-header">
+              <h3>${roundNo}회차</h3>
+              <div class="round-hint">사회자·타임키퍼·특정 토론자를 미리 입력할 수 있습니다. 빈 칸은 자동 배정됩니다.</div>
+            </div>
+
+            <div class="role-grid">
+              <div class="role-box moderator">
+                <label for="moderator-${roundIndex}">${roundNo}회차 사회자</label>
+                <input id="moderator-${roundIndex}" data-kind="role" data-round="${roundIndex}" data-role="moderator" list="studentList" placeholder="비워두면 자동 선정" />
+              </div>
+              <div class="role-box timekeeper">
+                <label for="timekeeper-${roundIndex}">${roundNo}회차 타임키퍼</label>
+                <input id="timekeeper-${roundIndex}" data-kind="role" data-round="${roundIndex}" data-role="timekeeper" list="studentList" placeholder="비워두면 자동 선정" />
+              </div>
+            </div>
+
+            <div class="preassign-title">
+              <h4>토론자 4팀 우선 배정</h4>
+              <span class="help">입력한 학생은 해당 칸에 고정됩니다.</span>
+            </div>
+            <div class="teams-grid">${teams}</div>
+          </article>
+        `;
+      }
+
+      function generateRoundInputs() {
+        const setup = getSetup();
+        if (!setup.ok) {
+          showMessage("error", setup.message);
+          return;
+        }
+
+        state.names = setup.names;
+        state.rounds = setup.rounds;
+        state.lastResult = null;
+
+        renderDatalist(setup.names);
+
+        const html = Array.from({ length: setup.rounds }, (_, index) => roundInputCard(index)).join("");
+        $("#roundsContainer").innerHTML = html;
+        $("#assignBtn").disabled = false;
+        $("#clearManualBtn").disabled = false;
+        $("#results").innerHTML = "";
+
+        if (setup.warnings.length) {
+          showMessage("warning", setup.warnings.map(escapeHtml).join("<br>"));
+        } else {
+          showMessage("success", `${setup.names.length}명의 명단으로 ${setup.rounds}회차 입력 칸을 생성했습니다.`);
+        }
+      }
+
+      function collectManualInputs(rounds, names) {
+        const namesSet = new Set(names);
+        const errors = [];
+        const roles = [];
+        const slots = [];
+
+        function readName(selector, label) {
+          const input = $(selector);
+          const value = input ? input.value.trim() : "";
+          if (!value) return null;
+          if (!namesSet.has(value)) {
+            errors.push(`${label}의 "${escapeHtml(value)}" 학생은 명단에 없습니다.`);
+          }
+          return value;
+        }
+
+        for (let r = 0; r < rounds; r += 1) {
+          roles[r] = {
+            moderator: readName(`[data-kind="role"][data-round="${r}"][data-role="moderator"]`, `${r + 1}회차 사회자`),
+            timekeeper: readName(`[data-kind="role"][data-round="${r}"][data-role="timekeeper"]`, `${r + 1}회차 타임키퍼`)
+          };
+
+          slots[r] = Array.from({ length: SLOTS_PER_ROUND }, (_, slot) => (
+            readName(`[data-kind="debater"][data-round="${r}"][data-slot="${slot}"]`, `${r + 1}회차 토론자 ${slot + 1}`)
+          ));
+        }
+
+        return {
+          ok: errors.length === 0,
+          errors,
+          roles,
+          slots
+        };
+      }
+
+      function validateFixedBase(rounds, roles, slots) {
+        const errors = [];
+
+        for (let r = 0; r < rounds; r += 1) {
+          const roundNo = r + 1;
+          const roleNames = [roles[r].moderator, roles[r].timekeeper].filter(Boolean);
+          const debaters = slots[r].filter(Boolean);
+          const duplicatedDebaters = findDuplicates(debaters);
+
+          if (roles[r].moderator && roles[r].timekeeper && roles[r].moderator === roles[r].timekeeper) {
+            errors.push(`${roundNo}회차 사회자와 타임키퍼는 서로 달라야 합니다.`);
+          }
+
+          if (duplicatedDebaters.length) {
+            errors.push(`${roundNo}회차 토론자 우선 배정에 중복이 있습니다: ${duplicatedDebaters.join(", ")}`);
+          }
+
+          for (const roleName of roleNames) {
+            if (debaters.includes(roleName)) {
+              errors.push(`${roundNo}회차의 ${roleName} 학생은 같은 회차에서 진행 역할과 토론자를 동시에 맡을 수 없습니다.`);
+            }
+          }
+        }
+
+        if (rounds === 2) {
+          const round1Roles = [roles[0].moderator, roles[0].timekeeper].filter(Boolean);
+          const round2Roles = [roles[1].moderator, roles[1].timekeeper].filter(Boolean);
+
+          for (const name of round1Roles) {
+            if (round2Roles.includes(name)) {
+              errors.push(`${name} 학생은 1회차와 2회차에서 모두 사회자/타임키퍼 역할을 맡을 수 없습니다.`);
+            }
+          }
+
+          for (let r = 0; r < 2; r += 1) {
+            const opposite = 1 - r;
+            const oppositeSlots = slots[opposite];
+            const emptyCount = oppositeSlots.filter(name => !name).length;
+            const roleNames = [roles[r].moderator, roles[r].timekeeper].filter(Boolean);
+            const missingRoleNames = roleNames.filter(name => !oppositeSlots.includes(name));
+
+            if (missingRoleNames.length > emptyCount) {
+              errors.push(`${r + 1}회차 진행 역할(${missingRoleNames.join(", ")})은 ${opposite + 1}회차 토론자로 들어가야 하지만, ${opposite + 1}회차 토론자 칸이 부족합니다.`);
+            }
+          }
+        }
+
+        return errors;
+      }
+
+      function makeRoundResult(roundIndex, roles, debateSlots, names) {
+        const roleSet = new Set([roles.moderator, roles.timekeeper]);
+        const debateSet = new Set(debateSlots);
+        const audience = names.filter(name => !roleSet.has(name) && !debateSet.has(name));
+
+        return {
+          round: roundIndex + 1,
+          moderator: roles.moderator,
+          timekeeper: roles.timekeeper,
+          debateSlots,
+          audience
+        };
+      }
+
+      function assignOneRound(names, fixedRoles, fixedSlots) {
+        const roles = { ...fixedRoles[0] };
+        const slots = fixedSlots[0].slice();
+        const fixedDebaters = new Set(slots.filter(Boolean));
+
+        if (names.length - 2 < SLOTS_PER_ROUND) {
+          return { ok: false, message: "한 회차에 사회자·타임키퍼 2명과 토론자 8명을 배정하려면 최소 10명이 필요합니다." };
+        }
+
+        for (const key of shuffle(["moderator", "timekeeper"])) {
+          if (roles[key]) continue;
+
+          const otherKey = key === "moderator" ? "timekeeper" : "moderator";
+          const candidates = shuffle(names.filter(name => (
+            !fixedDebaters.has(name) &&
+            name !== roles[otherKey]
+          )));
+
+          if (candidates.length === 0) {
+            return { ok: false, message: `${roleLabel[key]}를 자동 선정할 수 없습니다. 같은 회차 우선 배정 칸을 확인하세요.` };
+          }
+
+          roles[key] = candidates[0];
+        }
+
+        if (roles.moderator === roles.timekeeper) {
+          return { ok: false, message: "사회자와 타임키퍼는 서로 달라야 합니다." };
+        }
+
+        const emptySlots = shuffle(slots.map((value, index) => value ? null : index).filter(index => index !== null));
+
+        for (const index of emptySlots) {
+          const candidates = shuffle(names.filter(name => (
+            name !== roles.moderator &&
+            name !== roles.timekeeper &&
+            !slots.includes(name)
+          )));
+
+          if (candidates.length === 0) {
+            return { ok: false, message: "토론자 칸을 모두 채울 수 없습니다. 참여자 수와 우선 배정을 확인하세요." };
+          }
+
+          slots[index] = candidates[0];
+        }
+
+        const resultRound = makeRoundResult(0, roles, slots, names);
+        return {
+          ok: true,
+          data: {
+            rounds: [resultRound],
+            stats: null
+          }
+        };
+      }
+
+      function assignedRoleNames(roles) {
+        return roles.flatMap(roundRoles => [roundRoles.moderator, roundRoles.timekeeper].filter(Boolean));
+      }
+
+      function partialRolesFeasible(roles, fixedSlots, names) {
+        const allRoles = assignedRoleNames(roles);
+        if (new Set(allRoles).size !== allRoles.length) return false;
+
+        for (let r = 0; r < 2; r += 1) {
+          const sameRoundRoles = [roles[r].moderator, roles[r].timekeeper].filter(Boolean);
+          if (sameRoundRoles.length === 2 && sameRoundRoles[0] === sameRoundRoles[1]) return false;
+
+          const fixedDebaters = new Set(fixedSlots[r].filter(Boolean));
+          for (const roleName of sameRoundRoles) {
+            if (fixedDebaters.has(roleName)) return false;
+          }
+
+          const requiredDebaters = new Set(fixedDebaters);
+          const oppositeRoles = [roles[1 - r].moderator, roles[1 - r].timekeeper].filter(Boolean);
+          oppositeRoles.forEach(name => requiredDebaters.add(name));
+
+          if (requiredDebaters.size > SLOTS_PER_ROUND) return false;
+          if (names.length - sameRoundRoles.length < SLOTS_PER_ROUND) return false;
+        }
+
+        return true;
+      }
+
+      function completeTwoRoundRoles(names, fixedRoles, fixedSlots) {
+        const roles = fixedRoles.map(roundRoles => ({ ...roundRoles }));
+        const positions = [];
+
+        for (let r = 0; r < 2; r += 1) {
+          for (const key of ["moderator", "timekeeper"]) {
+            if (!roles[r][key]) {
+              positions.push({ round: r, key });
+            }
+          }
+        }
+
+        if (!partialRolesFeasible(roles, fixedSlots, names)) {
+          return null;
+        }
+
+        const orderedPositions = shuffle(positions);
+
+        function recurse(positionIndex) {
+          if (positionIndex >= orderedPositions.length) {
+            return partialRolesFeasible(roles, fixedSlots, names) ? roles.map(roundRoles => ({ ...roundRoles })) : null;
+          }
+
+          const { round, key } = orderedPositions[positionIndex];
+          const sameRoundFixedDebaters = new Set(fixedSlots[round].filter(Boolean));
+          const candidates = shuffle(names).filter(name => {
+            if (sameRoundFixedDebaters.has(name)) return false;
+            if (assignedRoleNames(roles).includes(name)) return false;
+
+            roles[round][key] = name;
+            const feasible = partialRolesFeasible(roles, fixedSlots, names);
+            roles[round][key] = null;
+
+            return feasible;
+          });
+
+          for (const candidate of candidates) {
+            roles[round][key] = candidate;
+            const solved = recurse(positionIndex + 1);
+            if (solved) return solved;
+            roles[round][key] = null;
+          }
+
+          return null;
+        }
+
+        return recurse(0);
+      }
+
+      function placeRequiredDebaters(slots, roundIndex, requiredNames) {
+        for (const name of shuffle(requiredNames)) {
+          if (slots[roundIndex].includes(name)) continue;
+
+          const emptyIndexes = slots[roundIndex]
+            .map((value, index) => value ? null : index)
+            .filter(index => index !== null);
+
+          if (emptyIndexes.length === 0) return false;
+
+          slots[roundIndex][shuffle(emptyIndexes)[0]] = name;
+        }
+
+        return true;
+      }
+
+      function buildTwoRoundDebateSlots(names, roles, fixedSlots) {
+        const slots = fixedSlots.map(roundSlots => roundSlots.slice());
+
+        const requiredForRound1 = [roles[1].moderator, roles[1].timekeeper];
+        const requiredForRound2 = [roles[0].moderator, roles[0].timekeeper];
+
+        if (!placeRequiredDebaters(slots, 0, requiredForRound1)) {
+          return { ok: false };
+        }
+
+        if (!placeRequiredDebaters(slots, 1, requiredForRound2)) {
+          return { ok: false };
+        }
+
+        const emptyTargets = [];
+        for (let r = 0; r < 2; r += 1) {
+          for (let slot = 0; slot < SLOTS_PER_ROUND; slot += 1) {
+            if (!slots[r][slot]) {
+              emptyTargets.push({ round: r, slot });
+            }
+          }
+        }
+
+        for (const target of shuffle(emptyTargets)) {
+          const sameRoundRoles = new Set([roles[target.round].moderator, roles[target.round].timekeeper]);
+          const sameRoundDebaters = new Set(slots[target.round].filter(Boolean));
+          const oppositeRoundDebaters = new Set(slots[1 - target.round].filter(Boolean));
+          const currentAudienceBoth = name => {
+            const roleRound1 = name === roles[0].moderator || name === roles[0].timekeeper;
+            const roleRound2 = name === roles[1].moderator || name === roles[1].timekeeper;
+            const debateRound1 = slots[0].includes(name);
+            const debateRound2 = slots[1].includes(name);
+            return !roleRound1 && !roleRound2 && !debateRound1 && !debateRound2;
+          };
+
+          const candidates = names
+            .filter(name => !sameRoundRoles.has(name) && !sameRoundDebaters.has(name))
+            .map(name => {
+              const duplicatePenalty = oppositeRoundDebaters.has(name) ? 1000 : 0;
+              const rotationBonus = currentAudienceBoth(name) ? -10 : 0;
+              return {
+                name,
+                score: duplicatePenalty + rotationBonus + Math.random()
+              };
+            })
+            .sort((a, b) => a.score - b.score);
+
+          if (candidates.length === 0) {
+            return { ok: false };
+          }
+
+          slots[target.round][target.slot] = candidates[0].name;
+        }
+
+        return {
+          ok: true,
+          slots
+        };
+      }
+
+      function finalValidateTwo(names, roles, slots) {
+        const errors = [];
+
+        for (let r = 0; r < 2; r += 1) {
+          const roleNames = [roles[r].moderator, roles[r].timekeeper];
+          if (roleNames.some(name => !name)) errors.push(`${r + 1}회차 진행 역할이 비어 있습니다.`);
+          if (new Set(roleNames).size !== roleNames.length) errors.push(`${r + 1}회차 사회자와 타임키퍼가 중복되었습니다.`);
+
+          const debaters = slots[r];
+          if (debaters.some(name => !name)) errors.push(`${r + 1}회차 토론자 칸이 비어 있습니다.`);
+          if (new Set(debaters).size !== debaters.length) errors.push(`${r + 1}회차 토론자에 중복이 있습니다.`);
+
+          for (const roleName of roleNames) {
+            if (debaters.includes(roleName)) errors.push(`${r + 1}회차에서 ${roleName} 학생이 진행 역할과 토론자를 동시에 맡았습니다.`);
+          }
+        }
+
+        const allRoles = assignedRoleNames(roles);
+        if (new Set(allRoles).size !== allRoles.length) {
+          errors.push("1회차와 2회차 진행 역할 학생이 중복되었습니다.");
+        }
+
+        const round1Debaters = new Set(slots[0]);
+        const round2Debaters = new Set(slots[1]);
+
+        for (const name of [roles[0].moderator, roles[0].timekeeper]) {
+          if (!round2Debaters.has(name)) errors.push(`${name} 학생은 1회차 진행 역할이므로 2회차 토론자여야 합니다.`);
+        }
+
+        for (const name of [roles[1].moderator, roles[1].timekeeper]) {
+          if (!round1Debaters.has(name)) errors.push(`${name} 학생은 2회차 진행 역할이므로 1회차 토론자여야 합니다.`);
+        }
+
+        return {
+          ok: errors.length === 0,
+          errors
+        };
+      }
+
+      function computeTwoRoundStats(names, roles, slots) {
+        const debateRound1 = new Set(slots[0]);
+        const debateRound2 = new Set(slots[1]);
+        const activeRound1 = new Set([roles[0].moderator, roles[0].timekeeper, ...slots[0]]);
+        const activeRound2 = new Set([roles[1].moderator, roles[1].timekeeper, ...slots[1]]);
+
+        const duplicateDebaters = names.filter(name => debateRound1.has(name) && debateRound2.has(name));
+        const bothAudience = names.filter(name => !activeRound1.has(name) && !activeRound2.has(name));
+        const round1Audience = names.filter(name => !activeRound1.has(name));
+        const round2Audience = names.filter(name => !activeRound2.has(name));
+
+        return {
+          duplicateDebaters,
+          bothAudience,
+          round1Audience,
+          round2Audience
+        };
+      }
+
+      function assignTwoRounds(names, fixedRoles, fixedSlots) {
+        if (names.length < 10) {
+          return { ok: false, message: "2회 운영에도 각 회차별 4팀 구성을 위해 최소 10명이 필요합니다." };
+        }
+
+        const theoreticalDuplicateFloor = Math.max(0, SLOTS_PER_ROUND * 2 - names.length);
+        const theoreticalBothAudienceFloor = Math.max(0, names.length - SLOTS_PER_ROUND * 2);
+        const maxAttempts = 3500;
+        let best = null;
+
+        for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+          const roles = completeTwoRoundRoles(names, fixedRoles, fixedSlots);
+          if (!roles) continue;
+
+          const built = buildTwoRoundDebateSlots(names, roles, fixedSlots);
+          if (!built.ok) continue;
+
+          const validation = finalValidateTwo(names, roles, built.slots);
+          if (!validation.ok) continue;
+
+          const stats = computeTwoRoundStats(names, roles, built.slots);
+          const score = (stats.duplicateDebaters.length * 10000) + (stats.bothAudience.length * 100) + Math.random();
+
+          if (!best || score < best.score) {
+            best = {
+              score,
+              roles,
+              slots: built.slots,
+              stats
+            };
+          }
+
+          if (
+            stats.duplicateDebaters.length === theoreticalDuplicateFloor &&
+            stats.bothAudience.length === theoreticalBothAudienceFloor
+          ) {
+            break;
+          }
+        }
+
+        if (!best) {
+          return {
+            ok: false,
+            message: "조건을 만족하는 배정을 찾지 못했습니다. 사회자/타임키퍼가 같은 회차 토론자 칸에 들어갔는지, 상대 회차 토론자 칸이 이미 가득 차서 진행 역할을 넣을 수 없는지 확인하세요."
+          };
+        }
+
+        return {
+          ok: true,
+          data: {
+            rounds: [
+              makeRoundResult(0, best.roles[0], best.slots[0], names),
+              makeRoundResult(1, best.roles[1], best.slots[1], names)
+            ],
+            stats: best.stats
+          }
+        };
+      }
+
+      function assignAll() {
+        const setup = getSetup();
+        if (!setup.ok) {
+          showMessage("error", setup.message);
+          return;
+        }
+
+        if ($("#roundsContainer").querySelectorAll("[data-kind]").length === 0 || state.rounds !== setup.rounds) {
+          showMessage("error", "먼저 현재 기본 정보로 입력 칸을 생성하세요.");
+          return;
+        }
+
+        const manual = collectManualInputs(setup.rounds, setup.names);
+        if (!manual.ok) {
+          showMessage("error", manual.errors.join("<br>"));
+          return;
+        }
+
+        const fixedErrors = validateFixedBase(setup.rounds, manual.roles, manual.slots);
+        if (fixedErrors.length) {
+          showMessage("error", fixedErrors.map(escapeHtml).join("<br>"));
+          return;
+        }
+
+        const assignment = setup.rounds === 1
+          ? assignOneRound(setup.names, manual.roles, manual.slots)
+          : assignTwoRounds(setup.names, manual.roles, manual.slots);
+
+        if (!assignment.ok) {
+          showMessage("error", assignment.message);
+          return;
+        }
+
+        state.names = setup.names;
+        state.rounds = setup.rounds;
+        state.lastResult = assignment.data;
+        renderResults(assignment.data, setup.names);
+        showMessage("success", "배정이 완료되었습니다. 같은 조건에서 다시 배정하려면 배정하기 버튼을 한 번 더 클릭하세요.");
+      }
+
+      function slotsToTeams(slots) {
+        const teams = [];
+        for (let team = 0; team < TEAM_COUNT; team += 1) {
+          teams.push([slots[team * 2], slots[team * 2 + 1]]);
+        }
+        return teams;
+      }
+
+      function listOrNone(items) {
+        return items.length ? items.map(escapeHtml).join(", ") : "없음";
+      }
+
+      function renderResults(result, names) {
+        const isTwoRounds = result.rounds.length === 2;
+        let summary = "";
+
+        if (isTwoRounds) {
+          const duplicateText = listOrNone(result.stats.duplicateDebaters);
+          const bothAudienceText = listOrNone(result.stats.bothAudience);
+          summary = `
+            <div class="summary-grid">
+              <div class="summary-card">
+                <strong>두 회차 모두 토론자</strong>
+                <span>${duplicateText}</span>
+              </div>
+              <div class="summary-card">
+                <strong>두 회차 모두 청중</strong>
+                <span>${bothAudienceText}</span>
+              </div>
+              <div class="summary-card">
+                <strong>역할 교차 확인</strong>
+                <span>진행 역할 ↔ 상대 회차 토론자</span>
+              </div>
+            </div>
+          `;
+        }
+
+        const roundsHtml = result.rounds.map((round, index) => {
+          const teams = slotsToTeams(round.debateSlots);
+          const teamHtml = teams.map((pair, teamIndex) => `
+            <div class="result-team">
+              <div class="result-team-title">${teamIndex + 1}팀</div>
+              <div class="person-pair">
+                <span class="person">${escapeHtml(pair[0])}</span>
+                <span class="person">${escapeHtml(pair[1])}</span>
+              </div>
+            </div>
+          `).join("");
+
+          return `
+            <article class="result-round ${index === 1 ? "round-2-result" : ""}">
+              <h3>${round.round}회차 배정 결과</h3>
+              <div class="role-result">
+                <div class="role-chip mod">사회자: ${escapeHtml(round.moderator)}</div>
+                <div class="role-chip time">타임키퍼: ${escapeHtml(round.timekeeper)}</div>
+              </div>
+              <div class="result-team-grid">${teamHtml}</div>
+              <div class="audience-box"><strong>청중:</strong> ${listOrNone(round.audience)}</div>
+            </article>
+          `;
+        }).join("");
+
+        let note = "";
+        if (isTwoRounds) {
+          const duplicateCount = result.stats.duplicateDebaters.length;
+          const bothAudienceCount = result.stats.bothAudience.length;
+          const noteParts = [];
+
+          if (duplicateCount > 0) {
+            noteParts.push(`명단 인원 또는 우선 배정 조건 때문에 ${duplicateCount}명이 두 회차 모두 토론자로 배정되었습니다.`);
+          } else {
+            noteParts.push("두 회차 토론자 중복 없이 배정되었습니다.");
+          }
+
+          if (bothAudienceCount > 0) {
+            noteParts.push(`현재 조건에서는 ${bothAudienceCount}명이 두 회차 모두 청중으로 남습니다. 17~18명처럼 전체 인원이 16명을 넘으면 4팀·역할 교차 조건상 일부 학생이 양회차 청중이 될 수 있습니다.`);
+          } else {
+            noteParts.push("양회차 모두 청중인 학생 없이 배정되었습니다.");
+          }
+
+          note = `<div class="note-box">${noteParts.map(escapeHtml).join("<br>")}</div>`;
+        }
+
+        $("#results").innerHTML = `
+          <div class="result-panel">
+            <div class="result-top">
+              <div>
+                <h2>3. 배정 결과</h2>
+                <p class="subtitle">총 ${names.length}명 기준으로 생성된 결과입니다.</p>
+              </div>
+              <div class="button-row" style="margin-top: 0;">
+                <button class="primary" id="finalGenerateBtn" type="button">최종 생성(자리 배치도)</button>
+                <button class="secondary" id="copyResultBtn" type="button">결과 복사</button>
+                <button class="ghost" id="printBtn" type="button">인쇄</button>
+              </div>
+            </div>
+            ${summary}
+            <div class="result-rounds">${roundsHtml}</div>
+            ${note}
+          </div>
+          <div id="layoutSection"></div>
+        `;
+
+        $("#finalGenerateBtn").addEventListener("click", renderFinalLayouts);
+        $("#copyResultBtn").addEventListener("click", copyResultText);
+        $("#printBtn").addEventListener("click", () => window.print());
+        $("#results").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      function pairSequential(items) {
+        const pairs = [];
+        for (let i = 0; i < items.length; i += 2) {
+          pairs.push(items.slice(i, i + 2));
+        }
+        return pairs;
+      }
+
+      function buildAudienceSeatCards(result, roundIndex) {
+        const round = result.rounds[roundIndex];
+
+        if (result.rounds.length === 1) {
+          return pairSequential(round.audience).map((pair, index) => ({
+            label: `청중 ${index + 1}`,
+            names: pair
+          }));
+        }
+
+        const oppositeRound = result.rounds[1 - roundIndex];
+        const audienceSet = new Set(round.audience);
+        const cards = [];
+        const pairedNames = new Set();
+        const singles = [];
+
+        slotsToTeams(oppositeRound.debateSlots).forEach((pair, index) => {
+          const currentAudienceMembers = pair.filter(name => audienceSet.has(name));
+          if (currentAudienceMembers.length === 2) {
+            cards.push({
+              label: `${oppositeRound.round}회차 ${index + 1}팀`,
+              names: currentAudienceMembers
+            });
+            currentAudienceMembers.forEach(name => pairedNames.add(name));
+          } else if (currentAudienceMembers.length === 1) {
+            singles.push(currentAudienceMembers[0]);
+          }
+        });
+
+        const extras = round.audience.filter(name => !pairedNames.has(name) && !singles.includes(name));
+        const leftover = [...singles, ...extras];
+
+        pairSequential(leftover).forEach((pair, index) => {
+          cards.push({
+            label: pair.length === 2 ? `추가 청중 ${index + 1}` : `청중`,
+            names: pair
+          });
+        });
+
+        return cards;
+      }
+
+      function audienceCardsHtml(cards) {
+        if (!cards.length) {
+          return `<div class="audience-card empty"><strong>청중석</strong><div>배치할 청중이 없습니다.</div></div>`;
+        }
+
+        return cards.map(card => `
+          <div class="audience-card ${card.names.length === 0 ? "empty" : ""}">
+            <strong>${escapeHtml(card.label)}</strong>
+            <div class="person-pair">
+              ${card.names.map(name => `<span class="person">${escapeHtml(name)}</span>`).join("")}
+            </div>
+          </div>
+        `).join("");
+      }
+
+      function renderFinalLayouts() {
+        if (!state.lastResult) {
+          showMessage("error", "먼저 배정 결과를 생성하세요.");
+          return;
+        }
+
+        const isTwoRounds = state.lastResult.rounds.length === 2;
+        const layoutCards = state.lastResult.rounds.map((round, index) => {
+          const audienceCards = buildAudienceSeatCards(state.lastResult, index);
+          const splitIndex = Math.ceil(audienceCards.length / 2);
+          const leftCards = audienceCards.slice(0, splitIndex);
+          const rightCards = audienceCards.slice(splitIndex);
+          const teams = slotsToTeams(round.debateSlots);
+          const teamHtml = teams.map((pair, teamIndex) => `
+            <div class="team-seat-group team-theme-${teamIndex + 1} team-pos-${teamIndex + 1}">
+              <div class="team-badge">${teamIndex + 1}팀</div>
+              <div class="seat-pair">
+                <div class="team-seat">${escapeHtml(pair[0])}</div>
+                <div class="team-seat">${escapeHtml(pair[1])}</div>
+              </div>
+            </div>
+          `).join("");
+
+          const caption = isTwoRounds
+            ? `청중석은 ${index === 0 ? 2 : 1}회차 팀 구성을 최대한 유지해 짝으로 배치했습니다.`
+            : "청중석은 남은 학생을 순서대로 짝지어 배치했습니다.";
+
+          return `
+            <article class="layout-card ${index === 1 ? "round-2-layout" : ""}">
+              <div class="layout-title-row">
+                <div>
+                  <h3>${round.round}회차 자리 배치도</h3>
+                  <div class="layout-caption">${caption}</div>
+                </div>
+              </div>
+              <div class="layout-stage">
+                <div class="audience-side left">${audienceCardsHtml(leftCards)}</div>
+                <div class="table-zone">
+                  <div class="role-seat-row">
+                    <div class="role-seat moderator-seat">사회자<strong>${escapeHtml(round.moderator)}</strong></div>
+                    <div class="role-seat timekeeper-seat">타임키퍼<strong>${escapeHtml(round.timekeeper)}</strong></div>
+                  </div>
+                  <div class="roundtable-wrap">
+                    <div class="roundtable-center">${round.round}회차<br>원탁토론</div>
+                    ${teamHtml}
+                  </div>
+                </div>
+                <div class="audience-side right">${audienceCardsHtml(rightCards)}</div>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        const note = isTwoRounds
+          ? "같은 학생이 두 회차 모두 토론자로 배정된 경우, 현재 회차 원탁 좌석을 우선으로 표시하므로 청중석에는 중복 배치하지 않았습니다."
+          : "1회 토론에서는 반대 회차 정보가 없으므로 청중석을 남은 학생 기준으로 배치했습니다.";
+
+        $("#layoutSection").innerHTML = `
+          <div class="layout-panel">
+            <div class="result-top">
+              <div>
+                <h2>4. 최종 자리 배치도</h2>
+                <p class="subtitle">원탁에는 사회자·타임키퍼·토론자 4팀을, 청중석에는 청중 학생을 표시했습니다.</p>
+              </div>
+              <div class="button-row" style="margin-top: 0;">
+                <button class="ghost" id="printLayoutBtn" type="button">자리 배치도 인쇄</button>
+              </div>
+            </div>
+            <div class="layout-grid">${layoutCards}</div>
+            <div class="layout-note">${escapeHtml(note)}</div>
+          </div>
+        `;
+
+        $("#printLayoutBtn").addEventListener("click", () => window.print());
+        $("#layoutSection").scrollIntoView({ behavior: "smooth", block: "start" });
+        showMessage("success", "최종 자리 배치도를 생성했습니다.");
+      }
+
+      function resultAsText(result) {
+        const lines = ["원탁토론 배정 결과", ""];
+
+        result.rounds.forEach(round => {
+          lines.push(`${round.round}회차`);
+          lines.push(`사회자: ${round.moderator}`);
+          lines.push(`타임키퍼: ${round.timekeeper}`);
+          slotsToTeams(round.debateSlots).forEach((pair, index) => {
+            lines.push(`${index + 1}팀: ${pair[0]}, ${pair[1]}`);
+          });
+          lines.push(`청중: ${round.audience.length ? round.audience.join(", ") : "없음"}`);
+          lines.push("");
+        });
+
+        if (result.stats) {
+          lines.push(`두 회차 모두 토론자: ${result.stats.duplicateDebaters.length ? result.stats.duplicateDebaters.join(", ") : "없음"}`);
+          lines.push(`두 회차 모두 청중: ${result.stats.bothAudience.length ? result.stats.bothAudience.join(", ") : "없음"}`);
+        }
+
+        return lines.join("\n");
+      }
+
+      async function copyResultText() {
+        if (!state.lastResult) return;
+
+        try {
+          await navigator.clipboard.writeText(resultAsText(state.lastResult));
+          showMessage("success", "배정 결과를 클립보드에 복사했습니다.");
+        } catch (error) {
+          const text = resultAsText(state.lastResult);
+          const temp = document.createElement("textarea");
+          temp.value = text;
+          document.body.appendChild(temp);
+          temp.select();
+          document.execCommand("copy");
+          temp.remove();
+          showMessage("success", "배정 결과를 클립보드에 복사했습니다.");
+        }
+      }
+
+      function clearManualInputs() {
+        $$("[data-kind]").forEach(input => {
+          input.value = "";
+        });
+        $("#results").innerHTML = "";
+        state.lastResult = null;
+        showMessage("info", "회차별 역할·우선 배정 칸을 비웠습니다.");
+      }
+
+      function clearAll() {
+        $("#roundCount").value = "1";
+        $("#participantCount").value = "";
+        $("#participantNames").value = "";
+        $("#roundsContainer").innerHTML = `<div class="message info">기본 정보를 입력한 뒤 <strong>입력 칸 생성</strong>을 클릭하세요.</div>`;
+        $("#studentList").innerHTML = "";
+        $("#results").innerHTML = "";
+        $("#assignBtn").disabled = true;
+        $("#clearManualBtn").disabled = true;
+        state.names = [];
+        state.rounds = 0;
+        state.lastResult = null;
+        clearMessage();
+        updateNameStats();
+      }
+
+      $("#participantNames").addEventListener("input", updateNameStats);
+      $("#generateBtn").addEventListener("click", generateRoundInputs);
+      $("#assignBtn").addEventListener("click", assignAll);
+      $("#clearManualBtn").addEventListener("click", clearManualInputs);
+      $("#clearBtn").addEventListener("click", clearAll);
+
+      updateNameStats();
+    })();
+  </script>
+</body>
+</html>
